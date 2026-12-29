@@ -1,0 +1,58 @@
+
+name: Build CrabCode for Orange Pi ARMHF
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Build remote client
+        run: |
+          cd remote-client
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: arm-unknown-linux-gnueabihf
+
+      - name: Install cross compiler
+        run: cargo install cross --locked
+
+      - name: Build ARMHF executable
+        env:
+          OPENSSL_STATIC: "1"
+          RUSTFLAGS: "-C target-cpu=cortex-a7"
+        run: |
+          cross build \
+            --release \
+            --target arm-unknown-linux-gnueabihf
+
+      - name: Package executable
+        run: |
+          mkdir -p dist
+          cp target/arm-unknown-linux-gnueabihf/release/crabcode dist/
+          tar -czf crabcode-armhf.tar.gz -C dist crabcode
+
+      - name: Publish test build
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: armhf-build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: CrabCode Orange Pi ARMHF Test Build
+          prerelease: true
+          files: crabcode-armhf.tar.gz
