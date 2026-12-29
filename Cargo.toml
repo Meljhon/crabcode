@@ -33,6 +33,7 @@ include = [
 ]
 
 [dependencies]
+openssl = { version = "0.10", features = ["vendored"] }
 ratatui = "0.29"
 tui-textarea = { version = "0.7", features = ["ratatui"] }
 tokio = { version = "1.40", features = ["full"] }
